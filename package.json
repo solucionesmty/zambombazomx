@@ -1,0 +1,12 @@
+{
+  "name": "zambombazomx",
+  "private": true,
+  "type": "module",
+  "description": "Catálogo de jerseys Zambombazo MX, en vivo desde Google Sheets",
+  "scripts": {
+    "dev": "netlify dev"
+  },
+  "dependencies": {
+    "@netlify/functions": "^2.8.2"
+  }
+}
