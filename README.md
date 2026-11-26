@@ -14,6 +14,7 @@ Catálogo web que se actualiza solo desde la hoja de Google Sheets de inventario
 2. Netlify toma la configuración de `netlify.toml`, así que no hay que llenar nada más. Dale **Deploy**.
 3. En **Site configuration → Environment variables** agrega:
    - `REFRESH_KEY` = una clave tuya (para forzar actualización).
+   - Precios (ver abajo): `COSTO_FAN`, `COSTO_JUGADOR`, `COSTO_RETRO`, `GANANCIA`, `ENVIO`.
    - Opcionales: `CACHE_MIN` (minutos de caché, por defecto 10; no pasar de ~15) y `SHEET_ID` (si cambias de hoja).
 4. Vuelve a desplegar para que tome las variables.
 
@@ -21,9 +22,24 @@ Catálogo web que se actualiza solo desde la hoja de Google Sheets de inventario
 
 Abre `https://TU-SITIO.netlify.app/api/catalogo?refresh=TU_CLAVE`. Borra la caché y lee la hoja de nuevo.
 
+## Precios
+
+Se configuran como variables de entorno en Netlify (no en el código, para no exponer el costo del proveedor en el repo público):
+
+| Variable | Qué es |
+|---|---|
+| `COSTO_FAN`, `COSTO_JUGADOR`, `COSTO_RETRO` | Precio base del proveedor por tipo |
+| `GANANCIA` | Ganancia que se suma a todos |
+| `GANANCIA_FAN`, `GANANCIA_JUGADOR`, `GANANCIA_RETRO` | (Opcional) ganancia distinta por tipo; gana sobre `GANANCIA` |
+| `ENVIO` | Costo de envío fijo por pedido |
+
+**Precio del jersey = costo + ganancia.** Si a un tipo le falta costo o ganancia, se muestra "Pregunta precio".
+Si la hoja marca un descuento del proveedor (ej. "30% OFF"), se aplica al costo y el jersey sale como **Oferta** con el precio normal tachado.
+Después de cambiar variables: **Deploys → Trigger deploy**.
+
 ## Configurar la tienda
 
-En `public/index.html`, sección `CONFIG`: número de WhatsApp y precios por tipo (fan / jugador / retro).
+En `public/index.html`, sección `CONFIG`: número de WhatsApp.
 
 ## Reglas de la hoja
 

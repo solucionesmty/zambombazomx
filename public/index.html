@@ -57,6 +57,8 @@
   .details b{color:var(--text);font-weight:600}
   .price{font-weight:700;font-size:18px}
   .price small{font-weight:500;color:var(--muted);font-size:13px}
+  .price .antes{color:var(--muted);font-weight:500;font-size:14px}
+  .price .envio{display:block;font-weight:500;color:var(--muted);font-size:12px}
   .sizes{display:flex;flex-wrap:wrap;gap:6px}
   .size{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:8px;padding:5px 9px;font:600 12px Inter;cursor:pointer}
   .size.sel{background:var(--text);color:var(--bg);border-color:var(--text)}
@@ -116,17 +118,13 @@
 /* ================== CONFIGURA AQUÍ ================== */
 const CONFIG = {
   whatsapp: "528100000000",   // Tu número: 52 + 10 dígitos, sin + ni espacios
-  precios: {                  // Precio por tipo (MXN). null = "Pregunta precio"
-    fan: null,
-    jugador: null,
-    retro: null
-  },
   stockBajo: 3                // Desde cuántas piezas mostrar "Últimas piezas"
 };
 const TALLAS = ["S","M","L","XL","2XL","3XL","4XL"];
 
 /* Los productos se leen en vivo desde /api/catalogo (función de Netlify que lee la hoja de Google Sheets) */
 let PRODUCTOS = [];
+let ENVIO = null;
 
 const TIPOS = [{id:"todos",label:"Todos"},{id:"fan",label:"Versión Fan"},{id:"jugador",label:"Versión Jugador"},{id:"retro",label:"Retro"}];
 const LIGAS = [{id:"todas",label:"Todas"},{id:"sel",label:"Selecciones"},{id:"mx",label:"Liga MX"},{id:"eu",label:"Europa"},{id:"otros",label:"Otros"}];
@@ -158,7 +156,7 @@ function render(){
 
   $("#grid").innerHTML = lista.map(p=>{
     const sold=p.stock<=0, low=!sold&&p.stock<=CONFIG.stockBajo;
-    const precio = p.precio ?? CONFIG.precios[p.tipo];
+    const precio = p.precio;
     const s = sel[p.i];
     const badges = [
       `<span class="badge tipo-${p.tipo}">${TIPO_LABEL[p.tipo]}</span>`,
@@ -170,14 +168,15 @@ function render(){
       p.parche ? `<span>Parche: <b>${p.parche}</b></span>` : "",
       p.manga ? `<span>Corte: <b>${p.manga}</b></span>` : ""
     ].join("");
-    const msg = `Hola, me interesa el ${descr(p)}${s?` en talla ${s}`:""}${p.dorsal?` con dorsal ${p.dorsal}`:""}. ¿Está disponible?`;
+    const total = precio && ENVIO ? precio + ENVIO : null;
+    const msg = `Hola, me interesa el ${descr(p)}${s?` en talla ${s}`:""}${p.dorsal?` con dorsal ${p.dorsal}`:""}.${precio?` Precio ${fmt(precio)}${ENVIO?` + envío ${fmt(ENVIO)} = ${fmt(total)}`:""}.`:""} ¿Está disponible?`;
     return `<article class="card ${sold?"is-sold":""}">
       <div class="thumb" data-img="${p.img||'icono.svg'}">${p.img?`<img src="${p.img}" alt="Jersey ${titulo(p)}" loading="lazy" onerror="this.onerror=null;this.src='icono.svg';this.style.padding='25%'">`:`<img src="icono.svg" alt="" style="padding:25%">`}<div class="badges">${badges}</div></div>
       <div class="info">
         <div class="meta">${p.tipo==="retro" ? "Temporada " + p.temporada : TIPO_LABEL[p.tipo]}</div>
         <div class="name">Jersey ${p.equipo}</div>
         ${det?`<div class="details">${det}</div>`:""}
-        <div class="price">${precio ? fmt(precio)+" <small>MXN</small>" : "<small>Pregunta precio</small>"}</div>
+        <div class="price">${precio ? `${p.precioAntes?`<s class="antes">${fmt(p.precioAntes)}</s> `:""}${fmt(precio)} <small>MXN</small>${ENVIO?`<span class="envio">+ ${fmt(ENVIO)} de envío</span>`:""}` : "<small>Pregunta precio</small>"}</div>
         <div class="sizes">${TALLAS.map(t=>{const n=p.tallas[t]||0;return `<button class="size ${s===t?"sel":""}" data-i="${p.i}" data-t="${t}" ${n?"":"disabled"} title="${n?n+" disponible"+(n>1?"s":""):"Agotada"}">${t}</button>`}).join("")}</div>
         <div class="stock">${sold ? "Sin existencias por ahora" : s ? `${p.tallas[s]} en talla ${s}` : `${p.stock} pieza${p.stock!==1?"s":""} disponible${p.stock!==1?"s":""}`}</div>
         <a class="btn" target="_blank" rel="noopener" href="${waLink(sold ? `Hola, ¿cuándo vuelve a llegar el ${descr(p)}?` : msg)}">${sold?"Avísame cuando llegue":"Lo quiero"}</a>
@@ -210,6 +209,7 @@ async function cargar(){
     const d = await r.json();
     if(!d.productos) throw new Error(d.error||"sin datos");
     PRODUCTOS = d.productos;
+    ENVIO = d.envio ?? null;
   }catch(e){
     $("#grid").innerHTML = `<div class="empty">No pudimos cargar el catálogo en este momento. Escríbenos por WhatsApp y te mandamos lo disponible.</div>`;
     console.error(e); return;
@@ -218,7 +218,7 @@ async function cargar(){
 }
 function stats(){
 const tot = k => PRODUCTOS.filter(p=>p.tipo===k&&p.stock>0).length;
-$("#stats").innerHTML = `<span class="stat"><b>${tot("fan")}</b> modelos Fan</span><span class="stat"><b>${tot("jugador")}</b> Versión Jugador</span><span class="stat"><b>${tot("retro")}</b> Retros</span><span class="stat">✔ Tallas S a 4XL</span><span class="stat">✔ Envíos a todo México</span>`;
+$("#stats").innerHTML = `<span class="stat"><b>${tot("fan")}</b> modelos Fan</span><span class="stat"><b>${tot("jugador")}</b> Versión Jugador</span><span class="stat"><b>${tot("retro")}</b> Retros</span><span class="stat">✔ Tallas S a 4XL</span><span class="stat">✔ Envío a todo México${ENVIO?` por <b>${fmt(ENVIO)}</b>`:""}</span>`;
 }
 const general = waLink("Hola Zambombazo MX, vi su catálogo y quiero hacer un pedido.");
 $("#hdrWa").href=general; $("#floatWa").href=general;

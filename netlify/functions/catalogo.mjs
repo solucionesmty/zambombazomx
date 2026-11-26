@@ -13,6 +13,23 @@ import { purgeCache } from "@netlify/functions";
 const SHEET_ID  = process.env.SHEET_ID || "1k2TKSgBR5UwFUJ8phq0StykpvJeRVMh5c89lvLZUBls";
 const CACHE_MIN = Number(process.env.CACHE_MIN || 10);
 
+/* PRECIOS — se configuran en Netlify → Site configuration → Environment variables
+   (no van en el código porque el repositorio es público y no queremos mostrar el costo del proveedor)
+   COSTO_FAN, COSTO_JUGADOR, COSTO_RETRO  → precio base del proveedor
+   GANANCIA                               → ganancia que se suma a todos
+   GANANCIA_FAN / _JUGADOR / _RETRO       → (opcional) ganancia distinta por tipo
+   ENVIO                                  → costo de envío fijo por pedido
+   Precio del jersey = costo + ganancia. Si falta el costo o la ganancia de un tipo, se muestra "Pregunta precio". */
+const num = (v) => (v === undefined || v === "" || isNaN(Number(v)) ? null : Number(v));
+// descuento = % que el proveedor marca en la hoja (ej. "30% OFF"); se aplica a SU costo, no a tu ganancia
+function precioPorTipo(tipo, descuento = 0) {
+  const T = tipo.toUpperCase();
+  const costo = num(process.env[`COSTO_${T}`]);
+  const ganancia = num(process.env[`GANANCIA_${T}`]) ?? num(process.env.GANANCIA);
+  return costo === null || ganancia === null ? null : Math.round(costo * (1 - descuento / 100) + ganancia);
+}
+const ENVIO = num(process.env.ENVIO);
+
 const TIPOS_POR_NOMBRE = [["JUGADOR", "jugador"], ["RETRO", "retro"], ["FAN", "fan"]];
 
 // Nombres bonitos (clave en minúsculas y sin acentos, como viene en la hoja)
@@ -170,6 +187,13 @@ async function construirCatalogo() {
       if (promo) p.promo = promo[0].replace(/\s/g, "").toUpperCase();
       if (/(agotado|sold\s*out)/i.test(estado)) { p.tallas = {}; p.stock = 0; }
 
+      p.precio = precioPorTipo(tipo);
+      if (p.precio !== null && p.promo) {
+        p.precioAntes = p.precio;
+        p.precio = precioPorTipo(tipo, parseInt(p.promo, 10));
+        p.promo = "Oferta";
+      }
+
       if (tipo !== "retro") {
         const k = `${tipo}|${equipo}`; vistos[k] = (vistos[k] || 0) + 1;
         if (vistos[k] > 1) p.equipo += ` (Modelo ${vistos[k]})`;
@@ -178,5 +202,5 @@ async function construirCatalogo() {
     }
   });
 
-  return { actualizado: new Date().toISOString(), productos };
+  return { actualizado: new Date().toISOString(), envio: ENVIO, productos };
 }
