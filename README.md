@@ -32,6 +32,7 @@ Se configuran como variables de entorno en Netlify (no en el código, para no ex
 | `GANANCIA` | Ganancia que se suma a todos |
 | `GANANCIA_FAN`, `GANANCIA_JUGADOR`, `GANANCIA_RETRO` | (Opcional) ganancia distinta por tipo; gana sobre `GANANCIA` |
 | `ENVIO` | Costo de envío fijo por pedido |
+| `STOCK_BAJO` | (Opcional) desde cuántas piezas se marca "Últimas piezas" (por defecto 3) |
 
 **Precio del jersey = costo + ganancia.** Si a un tipo le falta costo o ganancia, se muestra "Pregunta precio".
 Si la hoja marca un descuento del proveedor (ej. "30% OFF"), se aplica al costo y el jersey sale como **Oferta** con el precio normal tachado.

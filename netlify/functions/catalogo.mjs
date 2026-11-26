@@ -12,6 +12,7 @@ import { purgeCache } from "@netlify/functions";
 /* ======================= CONFIGURACIÓN ======================= */
 const SHEET_ID  = process.env.SHEET_ID || "1k2TKSgBR5UwFUJ8phq0StykpvJeRVMh5c89lvLZUBls";
 const CACHE_MIN = Number(process.env.CACHE_MIN || 10);
+const STOCK_BAJO = Number(process.env.STOCK_BAJO || 3); // desde cuántas piezas se marca "Últimas piezas"
 
 /* PRECIOS — se configuran en Netlify → Site configuration → Environment variables
    (no van en el código porque el repositorio es público y no queremos mostrar el costo del proveedor)
@@ -198,6 +199,12 @@ async function construirCatalogo() {
         const k = `${tipo}|${equipo}`; vistos[k] = (vistos[k] || 0) + 1;
         if (vistos[k] > 1) p.equipo += ` (Modelo ${vistos[k]})`;
       }
+      // No publicamos cantidades: solo qué tallas hay y si quedan pocas
+      const piezas = p.stock;
+      p.tallas = Object.keys(p.tallas);
+      p.disponible = piezas > 0;
+      p.ultimas = piezas > 0 && piezas <= STOCK_BAJO;
+      delete p.stock;
       productos.push(p);
     }
   });
