@@ -38,6 +38,18 @@ Se configuran como variables de entorno en Netlify (no en el código, para no ex
 Si la hoja marca un descuento del proveedor (ej. "30% OFF"), se aplica al costo y el jersey sale como **Oferta** con el precio normal tachado.
 Después de cambiar variables: **Deploys → Trigger deploy**.
 
+## Códigos de producto
+
+Cada jersey tiene un código que se arma con sus datos (no con la fila), así no cambia si el proveedor reordena la hoja:
+
+| Código | Significa |
+|---|---|
+| `F-AME-L` | **F**an · América · **L**ocal (V visita, 3 tercera, A alternativa) |
+| `J-AME-L2` | **J**ugador · América · Local, segundo modelo con el mismo nombre |
+| `R-MIL-06-V-ML` | **R**etro · AC Milan · 2006/07 · Visita · Manga larga |
+
+Aparece en cada tarjeta, en el mensaje de WhatsApp y se puede buscar en el buscador. Las abreviaturas de equipo están en `ABREV` dentro de `catalogo.mjs`.
+
 ## Configurar la tienda
 
 En `public/index.html`, sección `CONFIG`: número de WhatsApp.

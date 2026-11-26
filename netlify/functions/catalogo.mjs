@@ -61,6 +61,32 @@ const COL = {
   retro:   { parche: 12, manga: 13, dorsal: 14, estado: 15 },
 };
 const TALLAS = ["S", "M", "L", "XL", "2XL", "3XL", "4XL"];
+
+/* CÓDIGOS DE PRODUCTO — se arman con los datos del jersey, no con la fila, para que no cambien
+   Formato:  F-AME-L   = Fan · América · Local
+             J-AME-V   = Jugador · América · Visita      (L local, V visita, 3 tercera, A alternativa)
+             J-AME-L2  = segundo modelo con el mismo nombre
+             R-MEX-86  = Retro · México · temporada 1986
+             R-MIL-06-V-ML = Retro · AC Milan · 2006/07 · Visita · Manga larga
+             Si aun así se repite, se agrega -2, -3…
+   Abreviaturas de equipo: si no está aquí, se usan las 3 primeras letras. */
+const ABREV = {
+  "mexico": "MEX", "america": "AME", "chivas": "CHI", "cruz azul": "CAZ", "pumas": "PUM", "toluca": "TOL",
+  "tigres": "TIG", "monterrey": "MTY", "real madrid": "RMA", "barcelona": "BAR", "liverpool": "LIV",
+  "manchester city": "MCI", "manchester udt": "MUN", "manchester united": "MUN", "arsenal": "ARS",
+  "bayern munich": "BAY", "bayern de munich": "BAY", "psg": "PSG", "ac milan": "MIL", "inter milan": "INT",
+  "chelsea": "CHE", "brasil": "BRA", "santos": "SAN", "argentina": "ARG", "atlas": "ATL", "leon": "LEO",
+  "pachuca": "PAC", "santos laguna": "SLA", "juventus": "JUV", "atletico de madrid": "ATM", "boca juniors": "BOC",
+};
+function codigoBase(tipo, base, clave, temporada, manga = "") {
+  const eq = ABREV[base] || base.replace(/[^a-z]/g, "").slice(0, 3).toUpperCase();
+  const v = /\b(visita|visitante)\b/.test(clave) ? "V" : /\b(tercero|tercera)\b/.test(clave) ? "3" : /\balternativa\b/.test(clave) ? "A" : "L";
+  if (tipo === "retro") {
+    const yy = (temporada.match(/\d{4}/) || [""])[0].slice(2) || "XX";
+    return `R-${eq}-${yy}${v !== "L" ? "-" + v : ""}${/larga/i.test(manga) ? "-ML" : ""}`;
+  }
+  return `${tipo === "jugador" ? "J" : "F"}-${eq}-${v}`;
+}
 /* ============================================================= */
 
 export default async (req) => {
@@ -149,7 +175,7 @@ function rutaImagen(src) {
 async function construirCatalogo() {
   const pestanas = await obtenerPestanas();
   const hojas = await Promise.all(pestanas.map((t) => leerFilas(t.gid)));
-  const productos = []; const vistos = {};
+  const productos = []; const vistos = {}; const codigos = {};
 
   pestanas.forEach((tab, idx) => {
     const tipo = tab.tipo; const col = COL[tipo];
@@ -195,10 +221,15 @@ async function construirCatalogo() {
         p.promo = "Oferta";
       }
 
+      let modelo = 1;
       if (tipo !== "retro") {
-        const k = `${tipo}|${equipo}`; vistos[k] = (vistos[k] || 0) + 1;
-        if (vistos[k] > 1) p.equipo += ` (Modelo ${vistos[k]})`;
+        const k = `${tipo}|${equipo}`; vistos[k] = (vistos[k] || 0) + 1; modelo = vistos[k];
+        if (modelo > 1) p.equipo += ` (Modelo ${modelo})`;
       }
+      let cod = codigoBase(tipo, base, clave, p.temporada || "", p.manga || "");
+      if (tipo !== "retro" && modelo > 1) cod += modelo;
+      codigos[cod] = (codigos[cod] || 0) + 1;
+      p.codigo = codigos[cod] > 1 ? `${cod}-${codigos[cod]}` : cod;
       // No publicamos cantidades: solo qué tallas hay y si quedan pocas
       const piezas = p.stock;
       p.tallas = Object.keys(p.tallas);

@@ -51,7 +51,8 @@
   .badge.sold{background:var(--sold)}
   .badge.promo{background:#22c55e;color:#04130a}
   .info{padding:16px;display:flex;flex-direction:column;gap:10px;flex:1}
-  .meta{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+  .meta{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;display:flex;justify-content:space-between;gap:8px}
+  .meta .cod{font-family:ui-monospace,Menlo,monospace;letter-spacing:0;color:#7d7590}
   .name{font-weight:700;font-size:17px;line-height:1.25}
   .details{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:2px}
   .details b{color:var(--text);font-weight:600}
@@ -147,7 +148,7 @@ function render(){
   const lista = PRODUCTOS.map((p,i)=>({...p,i})).filter(p =>
     (tipo==="todos"||p.tipo===tipo) && (liga==="todas"||p.liga===liga) &&
     (!soloStock||p.disponible) &&
-    norm([p.equipo,p.temporada,p.dorsal,p.parche,TIPO_LABEL[p.tipo]].join(" ")).includes(texto)
+    norm([p.equipo,p.temporada,p.dorsal,p.parche,p.codigo,TIPO_LABEL[p.tipo]].join(" ")).includes(texto)
   ).sort((a,b)=>b.disponible-a.disponible);
 
   $("#count").textContent = `${lista.length} modelo${lista.length!==1?"s":""}`;
@@ -168,17 +169,17 @@ function render(){
       p.manga ? `<span>Corte: <b>${p.manga}</b></span>` : ""
     ].join("");
     const total = precio && ENVIO ? precio + ENVIO : null;
-    const msg = `Hola, me interesa el ${descr(p)}${s?` en talla ${s}`:""}${p.dorsal?` con dorsal ${p.dorsal}`:""}.${precio?` Precio ${fmt(precio)}${ENVIO?` + envío ${fmt(ENVIO)} = ${fmt(total)}`:""}.`:""} ¿Está disponible?`;
+    const msg = `Hola, me interesa el ${descr(p)}${p.codigo?` [${p.codigo}]`:""}${s?` en talla ${s}`:""}${p.dorsal?` con dorsal ${p.dorsal}`:""}.${precio?` Precio ${fmt(precio)}${ENVIO?` + envío ${fmt(ENVIO)} = ${fmt(total)}`:""}.`:""} ¿Está disponible?`;
     return `<article class="card ${sold?"is-sold":""}">
       <div class="thumb" data-img="${p.img||'icono.svg'}">${p.img?`<img src="${p.img}" alt="Jersey ${titulo(p)}" loading="lazy" onerror="this.onerror=null;this.src='icono.svg';this.style.padding='25%'">`:`<img src="icono.svg" alt="" style="padding:25%">`}<div class="badges">${badges}</div></div>
       <div class="info">
-        <div class="meta">${p.tipo==="retro" ? "Temporada " + p.temporada : TIPO_LABEL[p.tipo]}</div>
+        <div class="meta">${p.tipo==="retro" ? "Temporada " + p.temporada : TIPO_LABEL[p.tipo]}<span class="cod">${p.codigo||""}</span></div>
         <div class="name">Jersey ${p.equipo}</div>
         ${det?`<div class="details">${det}</div>`:""}
         <div class="price">${precio ? `${p.precioAntes?`<s class="antes">${fmt(p.precioAntes)}</s> `:""}${fmt(precio)} <small>MXN</small>${ENVIO?`<span class="envio">+ ${fmt(ENVIO)} de envío</span>`:""}` : "<small>Pregunta precio</small>"}</div>
         <div class="sizes">${TALLAS.map(t=>{const n=p.tallas.includes(t);return `<button class="size ${s===t?"sel":""}" data-i="${p.i}" data-t="${t}" ${n?"":"disabled"} title="${n?"Disponible":"Agotada"}">${t}</button>`}).join("")}</div>
         <div class="stock">${sold ? "Sin existencias por ahora" : s ? `Talla ${s} disponible` : "Elige tu talla"}</div>
-        <a class="btn" target="_blank" rel="noopener" href="${waLink(sold ? `Hola, ¿cuándo vuelve a llegar el ${descr(p)}?` : msg)}">${sold?"Avísame cuando llegue":"Lo quiero"}</a>
+        <a class="btn" target="_blank" rel="noopener" href="${waLink(sold ? `Hola, ¿cuándo vuelve a llegar el ${descr(p)}${p.codigo?` [${p.codigo}]`:""}?` : msg)}">${sold?"Avísame cuando llegue":"Lo quiero"}</a>
       </div>
     </article>`;
   }).join("");
